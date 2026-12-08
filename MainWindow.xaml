@@ -1,0 +1,354 @@
+<Window
+    x:Class="FlowCut.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:FlowCut.Controls"
+    xmlns:canvas="using:Microsoft.Graphics.Canvas.UI.Xaml"
+    Title="FlowCut">
+
+    <Grid x:Name="Root" AllowDrop="True" DragOver="Root_DragOver" Drop="Root_Drop">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid x:Name="TitleBar" Height="48" Padding="14,0,150,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                <Viewbox Width="18" Height="18">
+                    <Canvas Width="24" Height="24">
+                        <Ellipse Canvas.Left="3" Canvas.Top="3" Width="6" Height="6" Stroke="#FFFF8645" StrokeThickness="1.5" />
+                        <Ellipse Canvas.Left="3" Canvas.Top="15" Width="6" Height="6" Stroke="#FFFF8645" StrokeThickness="1.5" />
+                        <Line X1="8.12" Y1="8.12" X2="12" Y2="12" Stroke="#FFFF8645" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                        <Line X1="20" Y1="4" X2="8.12" Y2="15.88" Stroke="#FFFF8645" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                        <Line X1="14.8" Y1="14.8" X2="20" Y2="20" Stroke="#FFFF8645" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                    </Canvas>
+                </Viewbox>
+                <TextBlock x:Name="TitleText" Text="FlowCut" Style="{StaticResource CaptionTextBlockStyle}" VerticalAlignment="Center" />
+            </StackPanel>
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                <Button x:Name="OpenButton" Click="Open_Click" Style="{StaticResource SubtleButtonStyle}" ToolTipService.ToolTip="Open video (Ctrl+O)">
+                    <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE8E5;" FontSize="14" /><TextBlock Text="Open" /></StackPanel>
+                </Button>
+                <Button x:Name="SettingsButton" Click="Settings_Click" Style="{StaticResource SubtleButtonStyle}" ToolTipService.ToolTip="Settings">
+                    <FontIcon Glyph="&#xE713;" FontSize="14" />
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition x:Name="InspectorColumn" Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <Grid Margin="12,0,0,0" x:Name="MainArea">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <StackPanel>
+                <TabView x:Name="Tabs" IsAddTabButtonVisible="False" TabWidthMode="SizeToContent" Visibility="Collapsed" Margin="0,0,12,6"
+                         SelectionChanged="Tabs_SelectionChanged" TabCloseRequested="Tabs_TabCloseRequested" />
+                <CommandBar x:Name="AdvancedCommands" Background="Transparent" DefaultLabelPosition="Right" HorizontalAlignment="Left" IsOpen="False" Visibility="Collapsed">
+                    <AppBarButton Label="Set start" Click="SetIn_Click" ToolTipService.ToolTip="Set segment start at playhead (I)">
+                        <AppBarButton.Icon><FontIcon Glyph="[" FontFamily="Segoe UI" FontWeight="Bold" /></AppBarButton.Icon>
+                    </AppBarButton>
+                    <AppBarButton Label="Set end" Click="SetOut_Click" ToolTipService.ToolTip="Set segment end at playhead (O)">
+                        <AppBarButton.Icon><FontIcon Glyph="]" FontFamily="Segoe UI" FontWeight="Bold" /></AppBarButton.Icon>
+                    </AppBarButton>
+                    <AppBarButton Icon="Add" Label="New segment" Click="AddSegment_Click" ToolTipService.ToolTip="Add segment at playhead (N)" />
+                    <AppBarButton Label="Split" Click="Split_Click" ToolTipService.ToolTip="Split segment at playhead (S)">
+                        <AppBarButton.Icon><FontIcon Glyph="&#xE8C6;" /></AppBarButton.Icon>
+                    </AppBarButton>
+                    <AppBarSeparator />
+                    <AppBarButton Icon="Play" Label="Play segment" Click="PlaySegment_Click" ToolTipService.ToolTip="Play the selected segment (P)" />
+                    <AppBarButton Icon="Camera" Label="Snapshot" Click="Snapshot_Click" ToolTipService.ToolTip="Save current frame as PNG (C)" />
+                    <AppBarToggleButton x:Name="KeyframesToggle" Label="Keyframes" Click="KeyframesToggle_Click" ToolTipService.ToolTip="Show keyframes, the points where lossless cuts can start">
+                        <AppBarToggleButton.Icon><FontIcon Glyph="&#xE7C3;" /></AppBarToggleButton.Icon>
+                    </AppBarToggleButton>
+                </CommandBar>
+                </StackPanel>
+
+                <Border x:Name="VideoHost" Grid.Row="1" CornerRadius="8" IsTabStop="True" Background="#FF0B0B0B" Margin="0,0,12,0" PointerPressed="Video_PointerPressed" DoubleTapped="Video_DoubleTapped">
+                    <Grid>
+                        <MediaPlayerElement x:Name="Player" AreTransportControlsEnabled="False" Stretch="Uniform" RenderTransformOrigin="0.5,0.5">
+                            <MediaPlayerElement.RenderTransform>
+                                <CompositeTransform x:Name="PreviewTransform" />
+                            </MediaPlayerElement.RenderTransform>
+                        </MediaPlayerElement>
+                        <canvas:CanvasControl x:Name="LookCanvas" Visibility="Collapsed" IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5" Draw="LookCanvas_Draw">
+                            <canvas:CanvasControl.RenderTransform>
+                                <CompositeTransform x:Name="LookTransform" />
+                            </canvas:CanvasControl.RenderTransform>
+                        </canvas:CanvasControl>
+                        <Canvas x:Name="OverlayLayer" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed">
+                            <Border x:Name="OverlayBorder" Background="Transparent" PointerPressed="Overlay_PointerPressed" PointerMoved="Overlay_PointerMoved"
+                                    PointerReleased="Overlay_PointerReleased" PointerCanceled="Overlay_PointerReleased" SizeChanged="OverlayBorder_SizeChanged">
+                                <TextBlock x:Name="OverlayPreview" FontFamily="Segoe UI" Foreground="White" TextAlignment="Left" IsHitTestVisible="False" />
+                            </Border>
+                        </Canvas>
+                        <Rectangle x:Name="FadeShade" Fill="Black" Opacity="0" IsHitTestVisible="False" />
+
+                        <StackPanel x:Name="EmptyState" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="14">
+                            <FontIcon Glyph="&#xE714;" FontSize="56" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                            <TextBlock Text="Drop a video here" Style="{StaticResource SubtitleTextBlockStyle}" HorizontalAlignment="Center" Foreground="#FFEDEDED" />
+                            <Button Content="Open a video" Style="{StaticResource AccentButtonStyle}" HorizontalAlignment="Center" Click="Open_Click" />
+                        </StackPanel>
+
+                        <Grid x:Name="PrevEdge" HorizontalAlignment="Left" Width="90" Background="Transparent" Visibility="Collapsed"
+                              PointerEntered="Edge_PointerEntered" PointerExited="Edge_PointerExited">
+                            <Button Click="Prev_Click" Opacity="0" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="12,0,0,0" Width="40" Height="64"
+                                    CornerRadius="8" Background="#99000000" ToolTipService.ToolTip="Previous file (Ctrl+Left)">
+                                <Button.OpacityTransition><ScalarTransition /></Button.OpacityTransition>
+                                <FontIcon Glyph="&#xE76B;" FontSize="16" Foreground="White" />
+                            </Button>
+                        </Grid>
+                        <Grid x:Name="NextEdge" HorizontalAlignment="Right" Width="90" Background="Transparent" Visibility="Collapsed"
+                              PointerEntered="Edge_PointerEntered" PointerExited="Edge_PointerExited">
+                            <Button Click="Next_Click" Opacity="0" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0" Width="40" Height="64"
+                                    CornerRadius="8" Background="#99000000" ToolTipService.ToolTip="Next file (Ctrl+Right)">
+                                <Button.OpacityTransition><ScalarTransition /></Button.OpacityTransition>
+                                <FontIcon Glyph="&#xE76C;" FontSize="16" Foreground="White" />
+                            </Button>
+                        </Grid>
+
+                        <InfoBar x:Name="Notice" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="16" MaxWidth="640" IsOpen="False">
+                            <InfoBar.ActionButton>
+                                <Button x:Name="NoticeAction" Content="Show in folder" Click="NoticeAction_Click" Visibility="Collapsed" />
+                            </InfoBar.ActionButton>
+                        </InfoBar>
+                    </Grid>
+                </Border>
+
+                <Border Grid.Row="2" Margin="0,10,12,12" Padding="14,10,14,10" CornerRadius="8"
+                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                    <Grid RowSpacing="6">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <controls:TimelineControl x:Name="Timeline" />
+
+                        <Grid Grid.Row="1" ColumnSpacing="6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <Button x:Name="PlayButton" Click="Play_Click" Width="44" Height="36" ToolTipService.ToolTip="Play / pause (Space)">
+                                <FontIcon x:Name="PlayIcon" Glyph="&#xE768;" FontSize="16" />
+                            </Button>
+                            <StackPanel x:Name="FrameControls" Grid.Column="1" Orientation="Horizontal" Spacing="2" Visibility="Collapsed">
+                                <Button Style="{StaticResource SubtleButtonStyle}" Click="PrevKey_Click" ToolTipService.ToolTip="Previous keyframe (Shift+Left)"><FontIcon Glyph="&#xE892;" FontSize="14" /></Button>
+                                <Button Style="{StaticResource SubtleButtonStyle}" Click="StepBack_Click" ToolTipService.ToolTip="Previous frame (Left)"><FontIcon Glyph="&#xE76B;" FontSize="14" /></Button>
+                                <Button Style="{StaticResource SubtleButtonStyle}" Click="StepFwd_Click" ToolTipService.ToolTip="Next frame (Right)"><FontIcon Glyph="&#xE76C;" FontSize="14" /></Button>
+                                <Button Style="{StaticResource SubtleButtonStyle}" Click="NextKey_Click" ToolTipService.ToolTip="Next keyframe (Shift+Right)"><FontIcon Glyph="&#xE893;" FontSize="14" /></Button>
+                            </StackPanel>
+                            <TextBlock x:Name="TimeText" Grid.Column="2" Margin="10,0,0,0" VerticalAlignment="Center" FontFamily="Cascadia Mono, Consolas"
+                                       Text="00:00:00.000 / 00:00:00.000" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+
+                            <StackPanel x:Name="ZoomPanel" Grid.Column="3" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" VerticalAlignment="Center" Visibility="Collapsed">
+                                <FontIcon Glyph="&#xE71E;" FontSize="13" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <Slider x:Name="ZoomSlider" Width="120" Minimum="1" Maximum="60" Value="1" ValueChanged="Zoom_ValueChanged" ToolTipService.ToolTip="Timeline zoom (Ctrl+scroll)" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                <Button x:Name="DeleteButton" Style="{StaticResource SubtleButtonStyle}" Click="Delete_Click" Visibility="Collapsed" ToolTipService.ToolTip="Move to Recycle Bin"><FontIcon Glyph="&#xE74D;" FontSize="14" /></Button>
+                                <Button x:Name="MuteButton" Style="{StaticResource SubtleButtonStyle}" Click="Mute_Click"><FontIcon x:Name="MuteIcon" Glyph="&#xE767;" FontSize="14" /></Button>
+                                <Slider x:Name="VolumeSlider" Width="90" Minimum="0" Maximum="100" Value="100" ValueChanged="Volume_ValueChanged" />
+                            </StackPanel>
+
+                            <StackPanel x:Name="SimpleSave" Grid.Column="5" Margin="12,0,0,0" Orientation="Horizontal" Spacing="1">
+                                <Button x:Name="SimpleSaveMain" Style="{StaticResource AccentButtonStyle}" CornerRadius="4,0,0,4" Height="32" Click="Export_Click">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <FontIcon Glyph="&#xE74E;" FontSize="14" />
+                                        <TextBlock x:Name="SimpleSaveText" Text="Save a copy" />
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="SimpleSaveMore" Style="{StaticResource AccentButtonStyle}" CornerRadius="0,4,4,0" Padding="9,5" Height="32" ToolTipService.ToolTip="Save options">
+                                    <FontIcon Glyph="&#xE70D;" FontSize="12" />
+                                    <Button.Flyout>
+                                        <MenuFlyout Placement="TopEdgeAlignedRight">
+                                            <RadioMenuFlyoutItem x:Name="SimpleFast" Text="Fast (no quality loss)" GroupName="simpleMode" IsChecked="True" Click="SimpleMode_Click" />
+                                            <RadioMenuFlyoutItem x:Name="SimpleExact" Text="Exact frames (re-encodes)" GroupName="simpleMode" Click="SimpleMode_Click" />
+                                        </MenuFlyout>
+                                    </Button.Flyout>
+                                </Button>
+                            </StackPanel></Grid>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <ScrollViewer x:Name="Inspector" Grid.Column="1" Width="380" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Padding="0,0,12,0">
+                <StackPanel Spacing="8" Padding="12,0,0,12">
+
+                    <Border Style="{StaticResource CardBorder}" Padding="14">
+                        <StackPanel Spacing="10">
+                            <TextBlock Text="Export" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                            <SelectorBar x:Name="ModeBar" SelectionChanged="ModeBar_SelectionChanged">
+                                <SelectorBarItem x:Name="ModeLossless" Text="Lossless" IsSelected="True" />
+                                <SelectorBarItem x:Name="ModeExact" Text="Frame-accurate" />
+                            </SelectorBar>
+                            <TextBlock x:Name="ModeHint" TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <InfoBar x:Name="EncodeInfo" Severity="Informational" IsClosable="False" IsOpen="False" />
+
+                            <Grid ColumnSpacing="8" RowSpacing="8">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                <ComboBox x:Name="KindBox" Header="Output" HorizontalAlignment="Stretch" SelectedIndex="0" SelectionChanged="Kind_SelectionChanged">
+                                    <ComboBoxItem Content="Video" /><ComboBoxItem Content="Audio only" /><ComboBoxItem Content="Animated GIF" />
+                                </ComboBox>
+                                <ComboBox x:Name="FormatBox" Grid.Column="1" Header="Format" HorizontalAlignment="Stretch" />
+                            </Grid>
+
+                            <StackPanel x:Name="EncodePanel" Spacing="8">
+                                <Grid ColumnSpacing="8">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                    <ComboBox x:Name="CodecBox" Header="Video codec" HorizontalAlignment="Stretch" SelectedIndex="0">
+                                        <ComboBoxItem Content="Match source" /><ComboBoxItem Content="H.264" /><ComboBoxItem Content="H.265 / HEVC" />
+                                    </ComboBox>
+                                    <ToggleSwitch x:Name="HwSwitch" Grid.Column="1" Header="GPU encoding" OnContent="On" OffContent="Off" />
+                                </Grid>
+                                <Slider x:Name="QualitySlider" Header="Quality" Minimum="14" Maximum="30" Value="20" StepFrequency="1" IsDirectionReversed="True" />
+                                <TextBlock x:Name="QualityText" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            </StackPanel>
+
+                            <ToggleSwitch x:Name="MergeSwitch" Header="Join segments into one file" OnContent="Merge" OffContent="Separate files" />
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <TextBlock x:Name="FolderText" Text="Saving next to the source" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <Button Grid.Column="1" Content="Folder…" Height="32" Padding="14,0" Click="PickFolder_Click" />
+                                <Button Grid.Column="2" Width="32" Height="32" Padding="0" Click="ClearFolder_Click" ToolTipService.ToolTip="Save next to the source"><FontIcon Glyph="&#xE711;" FontSize="12" /></Button>
+                            </Grid>
+
+                            <ProgressBar x:Name="ExportProgress" Minimum="0" Maximum="1" Visibility="Collapsed" />
+                            <TextBlock x:Name="ExportStatus" Style="{StaticResource CaptionTextBlockStyle}" Visibility="Collapsed" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <Button x:Name="ExportButton" Style="{StaticResource AccentButtonStyle}" HorizontalAlignment="Stretch" Click="Export_Click" IsEnabled="False">
+                                    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center"><FontIcon Glyph="&#xE74E;" FontSize="14" /><TextBlock x:Name="ExportButtonText" Text="Export" /></StackPanel>
+                                </Button>
+                                <Button x:Name="CancelButton" Grid.Column="1" Content="Cancel" Visibility="Collapsed" Click="Cancel_Click" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource CardBorder}" Padding="14,12,14,8">
+                        <StackPanel Spacing="6">
+                            <Grid>
+                                <TextBlock x:Name="SegmentsHeader" Text="Segments" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                            </Grid>
+                            <ListView x:Name="SegmentList" MaxHeight="190" SelectionMode="Single" SelectionChanged="SegmentList_SelectionChanged" DoubleTapped="SegmentList_DoubleTapped">
+                                <ListView.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid ColumnSpacing="8" Padding="0,4">
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Range}" FontFamily="Cascadia Mono, Consolas" FontSize="12" />
+                                                <TextBlock Text="{Binding LengthText}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            </StackPanel>
+                                            <Button Grid.Column="1" Style="{StaticResource SubtleButtonStyle}" Click="DeleteSegment_Click" ToolTipService.ToolTip="Remove segment"><FontIcon Glyph="&#xE74D;" FontSize="13" /></Button>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListView.ItemTemplate>
+                            </ListView>
+                        </StackPanel>
+                    </Border>
+
+                    <Grid Margin="2,6,0,0">
+                        <TextBlock Text="Extras" Style="{StaticResource BodyStrongTextBlockStyle}" VerticalAlignment="Center" />
+                        <Button Content="Reset" HorizontalAlignment="Right" Style="{StaticResource SubtleButtonStyle}" Click="ResetExtras_Click" />
+                    </Grid>
+
+                    <Expander Header="Text overlay" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                        <StackPanel Spacing="10">
+                            <TextBox x:Name="OverlayText" PlaceholderText="Caption shown on the video" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" />
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="Color" />
+                                <DropDownButton HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <Border x:Name="OverlaySwatch" Width="16" Height="16" CornerRadius="3" Background="White"
+                                                BorderThickness="1" BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}" />
+                                        <TextBlock x:Name="OverlayColorText" Text="#FFFFFF" />
+                                    </StackPanel>
+                                    <DropDownButton.Flyout>
+                                        <Flyout>
+                                            <ColorPicker x:Name="OverlayColor" Color="White" IsAlphaEnabled="False" IsMoreButtonVisible="False"
+                                                         IsColorChannelTextInputVisible="False" IsHexInputVisible="True" />
+                                        </Flyout>
+                                    </DropDownButton.Flyout>
+                                </DropDownButton>
+                            </StackPanel>
+                            <TextBlock Text="Drag the text on the video to move it." Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <Slider x:Name="OverlaySize" Header="Size (% of height)" Minimum="2" Maximum="15" Value="6" StepFrequency="0.5" />
+                            <CheckBox x:Name="OverlayBox" Content="Dark background box" IsChecked="True" />
+                        </StackPanel>
+                    </Expander>
+
+                    <Expander Header="Speed" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                        <StackPanel Spacing="4">
+                            <Slider x:Name="SpeedSlider" Header="Playback speed" Minimum="0.25" Maximum="4" Value="1" StepFrequency="0.05" />
+                            <TextBlock x:Name="SpeedText" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        </StackPanel>
+                    </Expander>
+
+                    <Expander Header="Look" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                        <StackPanel Spacing="6">
+                            <Slider x:Name="BrightSlider" Header="Brightness" Minimum="-0.5" Maximum="0.5" Value="0" StepFrequency="0.01" />
+                            <Slider x:Name="ContrastSlider" Header="Contrast" Minimum="0.5" Maximum="1.5" Value="1" StepFrequency="0.01" />
+                            <Slider x:Name="SatSlider" Header="Saturation" Minimum="0" Maximum="2" Value="1" StepFrequency="0.01" />
+                            <ToggleSwitch x:Name="GraySwitch" Header="Black &amp; white" />
+                        </StackPanel>
+                    </Expander>
+
+                    <Expander Header="Rotate &amp; flip" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                        <StackPanel Spacing="10">
+                            <ComboBox x:Name="RotateBox" Header="Rotate" HorizontalAlignment="Stretch" SelectedIndex="0">
+                                <ComboBoxItem Content="None" /><ComboBoxItem Content="90° clockwise" /><ComboBoxItem Content="180°" /><ComboBoxItem Content="90° counter-clockwise" />
+                            </ComboBox>
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <ToggleButton x:Name="FlipH" Content="Flip horizontal" />
+                                <ToggleButton x:Name="FlipV" Content="Flip vertical" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Expander>
+
+                    <Expander Header="Fade in / out" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                        <StackPanel Spacing="6">
+                            <Slider x:Name="FadeInSlider" Header="Fade in (seconds)" Minimum="0" Maximum="5" Value="0" StepFrequency="0.25" />
+                            <Slider x:Name="FadeOutSlider" Header="Fade out (seconds)" Minimum="0" Maximum="5" Value="0" StepFrequency="0.25" />
+                        </StackPanel>
+                    </Expander>
+
+                    <Expander Header="Audio" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                        <StackPanel Spacing="8">
+                            <ToggleSwitch x:Name="MuteSwitch" Header="Remove audio" />
+                            <Slider x:Name="ExportVolume" Header="Volume" Minimum="0" Maximum="2" Value="1" StepFrequency="0.05" />
+                            <ToggleSwitch x:Name="NormalizeSwitch" Header="Normalize loudness" />
+                            <TextBlock Text="Background music" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="0,6,0,0" />
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <TextBlock x:Name="MusicText" Text="No track" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <Button Grid.Column="1" Content="Choose…" Click="PickMusic_Click" />
+                                <Button Grid.Column="2" Click="ClearMusic_Click"><FontIcon Glyph="&#xE711;" FontSize="12" /></Button>
+                            </Grid>
+                            <Slider x:Name="MusicVolume" Header="Music volume" Minimum="0" Maximum="1" Value="0.5" StepFrequency="0.05" />
+                            <CheckBox x:Name="ReplaceAudio" Content="Replace original audio" />
+                        </StackPanel>
+                    </Expander>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </Grid>
+</Window>
