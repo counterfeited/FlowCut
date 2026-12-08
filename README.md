@@ -6,8 +6,9 @@ A WinUI 3 video cutter built on FFmpeg.
 
 * **Simple mode** (default): a video player with one trim bar and a Save a copy button. Save fast with no quality loss, or with exact frames.
 * **Advanced mode** (turn it on in Settings): multiple segments, a zoomable timeline with keyframe markers, frame and keyframe stepping, snapshots, merging, and video, audio-only or GIF output with codec, quality and GPU encoding options.
-* **Extras**: text overlay, speed, color adjustments, rotate and flip, fades, volume, loudness normalization and background music.
-* **Tabs and folders**: open several videos at once as tabs, and use the arrows at the edges of the video to move through the other videos in the folder.
+* **Extras** (Advanced mode): text overlay, speed, brightness, contrast, saturation, black & white, rotate, flip, fade in, fade out, volume, normalize loudness, remove audio, background music.
+* **Delete**: move the current video to the Recycle Bin, with a confirmation.
+* **Open with**: FlowCut registers for common video and audio formats. Opening more files while it's running adds them as tabs in the same window.
 * **Lossless cuts** copy the original streams. **Frame-accurate cuts** re-encode, and any extra turns that on automatically.
 
 ## Keys
@@ -25,6 +26,8 @@ A WinUI 3 video cutter built on FFmpeg.
 | C | Snapshot |
 | Ctrl+O | Open |
 | Ctrl+E | Export |
+| Double-click video | Toggle full screen |
+| Esc | Exit full screen |
 
 ## Credits
 
